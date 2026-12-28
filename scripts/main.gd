@@ -8,6 +8,12 @@ var hud_label: Label
 var goal_reached := false
 var elapsed := 0.0
 
+# Orbit camera settings
+var camera_yaw: float = 0.0
+var camera_pitch: float = -0.53
+var camera_distance: float = 15.7
+var mouse_sensitivity: float = 0.003
+
 func _ready() -> void:
 	_build_world()
 	_build_island(Vector3(-7.0, 0.0, 0.0), 0)
@@ -15,13 +21,30 @@ func _ready() -> void:
 	_build_player()
 	_build_camera()
 	_build_hud()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _input(event: InputEvent) -> void:
+	# Escape releases the mouse; left-click captures it again.
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		camera_yaw -= event.screen_relative.x * mouse_sensitivity
+		camera_pitch -= event.screen_relative.y * mouse_sensitivity
+		camera_pitch = clamp(camera_pitch, -1.15, -0.12)
 
 func _process(delta: float) -> void:
 	elapsed += delta
 	if is_instance_valid(player) and is_instance_valid(camera):
-		var target := player.global_position + Vector3(0.0, 8.0, 13.5)
-		camera.global_position = camera.global_position.lerp(target, min(delta * 3.2, 1.0))
-		camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+		var focus := player.global_position + Vector3(0.0, 1.0, 0.0)
+		var offset := Vector3(0.0, 0.0, camera_distance)
+		offset = offset.rotated(Vector3.RIGHT, camera_pitch)
+		offset = offset.rotated(Vector3.UP, camera_yaw)
+		var target := focus + offset
+		camera.global_position = camera.global_position.lerp(target, min(delta * 8.0, 1.0))
+		camera.look_at(focus, Vector3.UP)
 	if not goal_reached and player.global_position.distance_to(Vector3(7.0, 2.5, 0.0)) < 2.0:
 		goal_reached = true
 		hud_label.text = "THE SECOND LIGHT AWAKENS  ✦"
