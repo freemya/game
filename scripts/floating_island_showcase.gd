@@ -203,7 +203,7 @@ func _build_island() -> void:
 	_box(self, Vector3(2.0, 0.86, 2.4), Vector3(3.3, 0.2, 0.62), _mat(WOOD), Vector3(0, 0.2, 0))
 	for side in [-1.0, 1.0]:
 		for i in range(4):
-			var px := side * (8.7 - float(i) * 0.28)
+			var px: float = float(side) * (8.7 - float(i) * 0.28)
 			_box(self, Vector3(px, 0.92, -1.5 + float(i) * 1.05), Vector3(0.36, 0.52, 0.72), _mat(LIGHT_STONE))
 	for i in range(22):
 		var a := float(i) * TAU / 22.0
