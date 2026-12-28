@@ -20,22 +20,11 @@ var pending_assets: Dictionary = {}
 var _update_timer := 0.0
 var _last_center := Vector2i(999999, 999999)
 var _estimated_cache_bytes := 0
-var high_quality := true
 
 func initialize(follow_target: Node3D) -> void:
 	target = follow_target
 	_update_streaming(true)
 
-func set_quality_mode(use_high_quality: bool) -> void:
-	if high_quality == use_high_quality:
-		return
-	high_quality = use_high_quality
-	for key in loaded_chunks.keys():
-		var root: Node3D = loaded_chunks[key]
-		if is_instance_valid(root):
-			root.queue_free()
-	loaded_chunks.clear()
-	_update_streaming(true)
 
 func _process(delta: float) -> void:
 	_update_timer += delta
@@ -62,7 +51,7 @@ func _update_streaming(force: bool) -> void:
 	var player_chunk := _world_to_chunk(target.global_position)
 	_last_center = player_chunk
 	var wanted: Array[Vector2i] = []
-	# All route islands remain visible. In low mode, distant islands are wireframe only.
+	# The complete-detail route keeps all twelve islands visible.
 	for route_index in range(ROUTE_CHUNK_COUNT):
 		wanted.append(Vector2i(route_index, 0))
 
@@ -87,18 +76,11 @@ func _load_chunk(key: Vector2i) -> void:
 	root.position = Vector3(float(key.x) * chunk_size, float(key.x) * 0.85, sin(float(key.x) * 0.62) * 3.5)
 	add_child(root)
 	var distance := absf(float(key.x - _world_to_chunk(target.global_position).x))
-	var wireframe_only := not high_quality and distance > 1.0
-	var simple_surface := not high_quality
-	_build_platform(root, key, wireframe_only, simple_surface)
-	if high_quality:
-		if distance <= 1.25:
-			_build_near_details(root, key)
-		elif distance <= 4.0:
-			_build_far_details(root, key)
-	if high_quality or distance <= 1.0:
-		_build_level_sign(root, key)
-	if not wireframe_only:
-		_build_direction_arrow(root)
+	_build_platform(root, key, false, false)
+	_build_theme_details(root, clampi(int(key.x / 3), 0, 3), key)
+	_build_near_details(root, key)
+	_build_level_sign(root, key)
+	_build_direction_arrow(root)
 	loaded_chunks[key] = root
 
 func _unload_chunk(key: Vector2i) -> void:
@@ -189,7 +171,7 @@ func _build_platform(root: Node3D, key: Vector2i, wireframe_only: bool = false, 
 		_add_wire_box(root, Vector3(0.0, -2.05, 0.0), Vector3(PLATFORM_SIZE.x * 0.92, 2.8, PLATFORM_SIZE.z * 0.92), 0.055, line_material)
 		return
 
-	# Current and next island in low mode: flat color, no procedural texture shader.
+	# Full-quality island surface with a procedural material.
 	var top := MeshInstance3D.new()
 	var top_mesh := BoxMesh.new()
 	top_mesh.size = PLATFORM_SIZE
@@ -235,6 +217,131 @@ func _build_platform(root: Node3D, key: Vector2i, wireframe_only: bool = false, 
 	shape.size = PLATFORM_SIZE
 	collision.shape = shape
 	body.add_child(collision)
+
+
+func _build_theme_details(root: Node3D, theme: int, key: Vector2i) -> void:
+	match theme:
+		0:
+			_build_grassland_details(root, key)
+		1:
+			_build_rock_island_details(root, key)
+		2:
+			_build_woodland_details(root, key)
+		3:
+			_build_ice_kingdom_details(root, key)
+
+func _detail_sphere(root: Node3D, pos: Vector3, scale_value: Vector3, color: Color, roughness := 0.9) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh_instance.mesh = mesh
+	mesh_instance.position = pos
+	mesh_instance.scale = scale_value
+	mesh_instance.material_override = _material(color, roughness)
+	root.add_child(mesh_instance)
+	return mesh_instance
+
+func _detail_cone(root: Node3D, pos: Vector3, height: float, radius: float, color: Color, sides := 6) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.015
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
+	item.mesh = mesh
+	item.position = pos
+	item.material_override = _material(color)
+	root.add_child(item)
+	return item
+
+func _build_grassland_details(root: Node3D, key: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4100 + key.x * 71
+	var greens := [Color("#6f9c4c"), Color("#8ebc5b"), Color("#b0c96c")]
+	for i in range(54):
+		var x := rng.randf_range(-8.0, 8.0)
+		var z := rng.randf_range(-6.5, 6.5)
+		var h := rng.randf_range(0.22, 0.58)
+		var blade := _detail_cone(root, Vector3(x, 0.82 + h * 0.5, z), h, rng.randf_range(0.035, 0.075), greens[rng.randi_range(0, 2)], 4)
+		blade.rotation.z = rng.randf_range(-0.22, 0.22)
+	for tree_index in range(5):
+		var x := rng.randf_range(-7.0, 7.0)
+		var z := rng.randf_range(-5.5, 5.5)
+		var trunk := _detail_cone(root, Vector3(x, 1.35, z), 1.15, 0.16, Color("#765039"), 7)
+		trunk.rotation.z = rng.randf_range(-0.12, 0.12)
+		_detail_sphere(root, Vector3(x, 2.15, z), Vector3(1.15, 1.0, 1.05), Color("#3f7945"))
+		_detail_sphere(root, Vector3(x - 0.28, 2.35, z + 0.12), Vector3(0.75, 0.7, 0.72), Color("#60984e"))
+	for i in range(12):
+		var x := rng.randf_range(-7.5, 7.5)
+		var z := rng.randf_range(-6.0, 6.0)
+		_detail_sphere(root, Vector3(x, 0.95, z), Vector3(0.18, 0.16, 0.18), Color("#f0d28b") if i % 2 == 0 else Color("#e9a4a2"))
+
+func _build_rock_island_details(root: Node3D, key: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8200 + key.x * 53
+	var rock_colors := [Color("#77736e"), Color("#9b9184"), Color("#5e6264"), Color("#b2a493")]
+	for layer in range(3):
+		for i in range(15):
+			var angle := TAU * float(i) / 15.0 + float(layer) * 0.17
+			var radius := rng.randf_range(7.0, 9.0)
+			var y := -0.65 - float(layer) * 0.72
+			var rock := _detail_sphere(root, Vector3(cos(angle) * radius, y, sin(angle) * radius), Vector3(rng.randf_range(1.2, 2.3), rng.randf_range(0.9, 1.8), rng.randf_range(1.1, 2.0)), rock_colors[rng.randi_range(0, 3)])
+			rock.rotation = Vector3(rng.randf_range(-0.5, 0.5), angle, rng.randf_range(-0.5, 0.5))
+	for i in range(9):
+		var x := rng.randf_range(-7.0, 7.0)
+		var z := rng.randf_range(-5.5, 5.5)
+		var boulder := _detail_sphere(root, Vector3(x, 0.95, z), Vector3(rng.randf_range(0.5, 1.25), rng.randf_range(0.35, 0.8), rng.randf_range(0.5, 1.0)), rock_colors[rng.randi_range(0, 3)])
+		boulder.rotation.y = rng.randf_range(0.0, TAU)
+
+func _build_woodland_details(root: Node3D, key: Vector2i) -> void:
+	var plank_materials := [_material(Color("#bd8550")), _material(Color("#d3a16a")), _material(Color("#9d663d"))]
+	for i in range(13):
+		var plank := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(1.32, 0.075, 15.2)
+		plank.mesh = mesh
+		plank.position = Vector3(-7.8 + float(i) * 1.3, 0.82, 0.0)
+		plank.material_override = plank_materials[i % plank_materials.size()]
+		root.add_child(plank)
+	for side in [-1.0, 1.0]:
+		for i in range(5):
+			var post := MeshInstance3D.new()
+			var post_mesh := BoxMesh.new()
+			post_mesh.size = Vector3(0.24, 1.25, 0.24)
+			post.mesh = post_mesh
+			post.position = Vector3(-7.2 + float(i) * 3.6, 1.35, side * 7.2)
+			post.material_override = _material(Color("#69452f"))
+			root.add_child(post)
+		var rail := MeshInstance3D.new()
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(16.0, 0.18, 0.2)
+		rail.mesh = rail_mesh
+		rail.position = Vector3(0.0, 1.85, side * 7.2)
+		rail.material_override = _material(Color("#8d5a36"))
+		root.add_child(rail)
+	for x in [-5.5, 5.5]:
+		_detail_cone(root, Vector3(x, 1.8, -5.8), 2.0, 0.09, Color("#59402e"), 8)
+		_detail_sphere(root, Vector3(x, 2.9, -5.8), Vector3(0.42, 0.48, 0.42), Color("#ffd58a"), 0.3)
+
+func _build_ice_kingdom_details(root: Node3D, key: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9900 + key.x * 37
+	for i in range(15):
+		var x := rng.randf_range(-7.5, 7.5)
+		var z := rng.randf_range(-6.0, 6.0)
+		var h := rng.randf_range(1.0, 3.2)
+		var crystal := _detail_cone(root, Vector3(x, 0.9 + h * 0.5, z), h, rng.randf_range(0.22, 0.52), Color("#a8e9fa") if i % 2 == 0 else Color("#d8f8ff"), 5)
+		crystal.rotation.z = rng.randf_range(-0.18, 0.18)
+		crystal.material_override = _material(Color("#bcefff"), 0.16)
+	for side in [-1.0, 1.0]:
+		for i in range(5):
+			var x := -6.5 + float(i) * 3.25
+			_detail_cone(root, Vector3(x, 1.5, side * 6.5), 1.6, 0.42, Color("#e5faff"), 5)
+	for i in range(6):
+		var x := rng.randf_range(-6.5, 6.5)
+		var z := rng.randf_range(-5.5, 5.5)
+		_detail_sphere(root, Vector3(x, 0.93, z), Vector3(0.7, 0.16, 0.65), Color("#e8fbff"), 0.18)
 
 func _add_wire_box(root: Node3D, center: Vector3, size: Vector3, thickness: float, material: Material) -> void:
 	var half := size * 0.5
