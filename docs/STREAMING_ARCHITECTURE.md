@@ -27,12 +27,11 @@ Keep the active 3D world proportional to the player's and camera's local area in
 
 A load radius of 2 and unload radius of 3 creates hysteresis. A chunk is not destroyed immediately when it leaves the load radius, which reduces repeated allocation and visible popping as the camera moves around a boundary.
 
-The player chunk is always considered before camera-neighborhood chunks. This prevents camera orbiting from unloading the ground currently supporting the player.
+The player chunk is always considered before camera-neighborhood chunks. A short velocity-based prediction also queues the next route chunk. This prevents camera orbiting from unloading the ground currently supporting the player and reduces last-second chunk creation.
 
 ## Next engineering milestones
 
-1. **Predictive prefetch:** include player velocity and camera forward direction to prioritize chunks ahead of movement.
-2. **Background data decode:** parse compressed chunk descriptors and build plain mesh buffers off the main thread; create/attach Godot nodes on the main thread.
+1. **Background data decode:** parse compressed chunk descriptors and build plain mesh buffers off the main thread; create/attach Godot nodes on the main thread.
 3. **Real asset streaming:** define chunk manifests for PackedScene, mesh, and texture paths; request resources asynchronously and retain only resources referenced by active chunks.
 4. **Texture residency:** use appropriately sized texture variants and explicit mip/LOD policies. Godot 4.3 does not provide a turnkey virtual-texture system.
 5. **Geometry LOD:** author or generate simplified meshes for distant chunks; use GeometryInstance3D visibility ranges where appropriate.
