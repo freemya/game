@@ -119,12 +119,6 @@ func _build_hud() -> void:
 	hud_label.add_theme_font_size_override("font_size", 18)
 	hud_label.add_theme_constant_override("line_spacing", 8)
 	panel.add_child(hud_label)
-	var quality_option := OptionButton.new()
-	quality_option.add_item("低配模式 · 简化轮廓", 0)
-	quality_option.add_item("高级模式 · 完整细节", 1)
-	quality_option.select(1)
-	quality_option.item_selected.connect(_on_quality_selected)
-	panel.add_child(quality_option)
 	var title := Label.new()
 	title.text = "THE FLOATING ISLES"
 	title.position = Vector2(30, 130)
@@ -142,6 +136,3 @@ func _panel_style() -> StyleBoxFlat:
 	s.content_margin_bottom = 12
 	return s
 
-func _on_quality_selected(index: int) -> void:
-	if is_instance_valid(streamer):
-		streamer.set_quality_mode(index == 1)
