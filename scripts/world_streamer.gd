@@ -240,23 +240,23 @@ func _build_grassland_details(root: Node3D, key: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4100 + key.x * 71
 	var greens := [Color("#6f9c4c"), Color("#8ebc5b"), Color("#b0c96c")]
-	for i in range(54):
-		var x := rng.randf_range(-8.0, 8.0)
-		var z := rng.randf_range(-6.5, 6.5)
-		var h := rng.randf_range(0.22, 0.58)
-		var blade := _detail_cone(root, Vector3(x, 0.82 + h * 0.5, z), h, rng.randf_range(0.035, 0.075), greens[rng.randi_range(0, 2)], 4)
+	for grass_index in range(54):
+		var grass_x := rng.randf_range(-8.0, 8.0)
+		var grass_z := rng.randf_range(-6.5, 6.5)
+		var grass_height := rng.randf_range(0.22, 0.58)
+		var blade := _detail_cone(root, Vector3(grass_x, 0.82 + grass_height * 0.5, grass_z), grass_height, rng.randf_range(0.035, 0.075), greens[rng.randi_range(0, 2)], 4)
 		blade.rotation.z = rng.randf_range(-0.22, 0.22)
 	for tree_index in range(5):
-		var x := rng.randf_range(-7.0, 7.0)
-		var z := rng.randf_range(-5.5, 5.5)
-		var trunk := _detail_cone(root, Vector3(x, 1.35, z), 1.15, 0.16, Color("#765039"), 7)
+		var tree_x := rng.randf_range(-7.0, 7.0)
+		var tree_z := rng.randf_range(-5.5, 5.5)
+		var trunk := _detail_cone(root, Vector3(tree_x, 1.35, tree_z), 1.15, 0.16, Color("#765039"), 7)
 		trunk.rotation.z = rng.randf_range(-0.12, 0.12)
-		_detail_sphere(root, Vector3(x, 2.15, z), Vector3(1.15, 1.0, 1.05), Color("#3f7945"))
-		_detail_sphere(root, Vector3(x - 0.28, 2.35, z + 0.12), Vector3(0.75, 0.7, 0.72), Color("#60984e"))
-	for i in range(12):
-		var x := rng.randf_range(-7.5, 7.5)
-		var z := rng.randf_range(-6.0, 6.0)
-		_detail_sphere(root, Vector3(x, 0.95, z), Vector3(0.18, 0.16, 0.18), Color("#f0d28b") if i % 2 == 0 else Color("#e9a4a2"))
+		_detail_sphere(root, Vector3(tree_x, 2.15, tree_z), Vector3(1.15, 1.0, 1.05), Color("#3f7945"))
+		_detail_sphere(root, Vector3(tree_x - 0.28, 2.35, tree_z + 0.12), Vector3(0.75, 0.7, 0.72), Color("#60984e"))
+	for flower_index in range(12):
+		var flower_x := rng.randf_range(-7.5, 7.5)
+		var flower_z := rng.randf_range(-6.0, 6.0)
+		_detail_sphere(root, Vector3(flower_x, 0.95, flower_z), Vector3(0.18, 0.16, 0.18), Color("#f0d28b") if flower_index % 2 == 0 else Color("#e9a4a2"))
 
 func _build_rock_island_details(root: Node3D, key: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -273,6 +273,53 @@ func _build_rock_island_details(root: Node3D, key: Vector2i) -> void:
 		var x := rng.randf_range(-7.0, 7.0)
 		var z := rng.randf_range(-5.5, 5.5)
 		var boulder := _detail_sphere(root, Vector3(x, 0.95, z), Vector3(rng.randf_range(0.5, 1.25), rng.randf_range(0.35, 0.8), rng.randf_range(0.5, 1.0)), rock_colors[rng.randi_range(0, 3)])
+		boulder.rotation.y = rng.randf_range(0.0, TAU)
+
+func _build_woodland_details(root: Node3D, key: Vector2i) -> void:
+	var plank_materials := [_material(Color("#bd8550")), _material(Color("#d3a16a")), _material(Color("#9d663d"))]
+	for plank_index in range(13):
+		var plank := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(1.32, 0.075, 15.2)
+		plank.mesh = mesh
+		plank.position = Vector3(-7.8 + float(plank_index) * 1.3, 0.82, 0.0)
+		plank.material_override = plank_materials[plank_index % plank_materials.size()]
+		root.add_child(plank)
+	for side in [-1.0, 1.0]:
+		for post_index in range(5):
+			var post := MeshInstance3D.new()
+			var post_mesh := BoxMesh.new()
+			post_mesh.size = Vector3(0.24, 1.25, 0.24)
+			post.mesh = post_mesh
+			post.position = Vector3(-7.2 + float(post_index) * 3.6, 1.35, side * 7.2)
+			post.material_override = _material(Color("#69452f"))
+			root.add_child(post)
+		var rail := MeshInstance3D.new()
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(16.0, 0.18, 0.2)
+		rail.mesh = rail_mesh
+		rail.position = Vector3(0.0, 1.85, side * 7.2)
+		rail.material_override = _material(Color("#8d5a36"))
+		root.add_child(rail)
+	for lantern_x in [-5.5, 5.5]:
+		_detail_cone(root, Vector3(lantern_x, 1.8, -5.8), 2.0, 0.09, Color("#59402e"), 8)
+		_detail_sphere(root, Vector3(lantern_x, 2.9, -5.8), Vector3(0.42, 0.48, 0.42), Color("#ffd58a"), 0.3)
+
+func _build_rock_island_details(root: Node3D, key: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8200 + key.x * 53
+	var rock_colors := [Color("#77736e"), Color("#9b9184"), Color("#5e6264"), Color("#b2a493")]
+	for layer in range(3):
+		for i in range(15):
+			var angle := TAU * float(i) / 15.0 + float(layer) * 0.17
+			var radius := rng.randf_range(7.0, 9.0)
+			var y := -0.65 - float(layer) * 0.72
+			var rock := _detail_sphere(root, Vector3(cos(angle) * radius, y, sin(angle) * radius), Vector3(rng.randf_range(1.2, 2.3), rng.randf_range(0.9, 1.8), rng.randf_range(1.1, 2.0)), rock_colors[rng.randi_range(0, 3)])
+			rock.rotation = Vector3(rng.randf_range(-0.5, 0.5), angle, rng.randf_range(-0.5, 0.5))
+	for boulder_index in range(9):
+		var boulder_x := rng.randf_range(-7.0, 7.0)
+		var boulder_z := rng.randf_range(-5.5, 5.5)
+		var boulder := _detail_sphere(root, Vector3(boulder_x, 0.95, boulder_z), Vector3(rng.randf_range(0.5, 1.25), rng.randf_range(0.35, 0.8), rng.randf_range(0.5, 1.0)), rock_colors[rng.randi_range(0, 3)])
 		boulder.rotation.y = rng.randf_range(0.0, TAU)
 
 func _build_woodland_details(root: Node3D, key: Vector2i) -> void:
