@@ -10,7 +10,7 @@ extends Node3D
 @export var predictive_prefetch_seconds := 0.8
 @export var asset_cache_budget_mb := 256.0
 
-const ROUTE_CHUNK_COUNT := 3
+const ROUTE_CHUNK_COUNT := 4
 const PLATFORM_SIZE := Vector3(18.0, 1.5, 16.0)
 
 var target: Node3D
@@ -94,7 +94,7 @@ func _add_wanted_chunk(wanted: Array[Vector2i], key: Vector2i) -> void:
 		wanted.append(key)
 
 func _is_route_chunk(key: Vector2i) -> bool:
-	# Small streaming test map: three connected floating-island chunks.
+	# Small streaming test map: four connected floating-island chunks.
 	return key.x >= 0 and key.x < ROUTE_CHUNK_COUNT and key.y == 0
 
 func _load_chunk(key: Vector2i) -> void:
