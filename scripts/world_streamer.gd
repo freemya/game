@@ -90,6 +90,13 @@ func _load_chunk(key: Vector2i) -> void:
 	else:
 		_build_platform(root, key)
 		_build_theme_details(root, key.x, key)
+
+	# Apply a shared visual-density pass to every island, including the showcase island.
+	var art_pass := Node3D.new()
+	art_pass.name = "SharedArtPolish"
+	art_pass.set_script(preload("res://scripts/island_art_pass.gd"))
+	art_pass.set("theme", key.x)
+	root.add_child(art_pass)
 	loaded_chunks[key] = root
 
 func _unload_chunk(key: Vector2i) -> void:
