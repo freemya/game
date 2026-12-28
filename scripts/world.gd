@@ -1,6 +1,7 @@
 extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const STREAMER_SCRIPT = preload("res://scripts/world_streamer.gd")
 var player
 var hud_label: Label
 var checkpoint := Vector3(0, 3, 0)
@@ -9,8 +10,8 @@ var finished := false
 
 func _ready() -> void:
 	_build_environment()
-	_build_world()
 	_spawn_player()
+	_build_world()
 	_build_hud()
 
 func _process(delta: float) -> void:
@@ -91,35 +92,12 @@ func _platform(pos: Vector3, size: Vector3, tint: Color, stone := false) -> void
 	body.position.y = 0
 
 func _build_world() -> void:
-	_platform(Vector3(0, 0, 0), Vector3(13, 1.5, 11), Color("#bd9564"))
-	_platform(Vector3(13, 1.0, -2), Vector3(5, 1.0, 5), Color("#d0a879"))
-	_platform(Vector3(21, 2.1, -5), Vector3(7, 1.3, 7), Color("#a9b78b"))
-	_platform(Vector3(30, 3.2, -1), Vector3(5, 1.0, 5), Color("#d4a66f"))
-	_platform(Vector3(38, 4.0, 4), Vector3(10, 1.5, 9), Color("#b68b62"))
-	_platform(Vector3(49, 5.0, 1), Vector3(6, 1.0, 6), Color("#c7a06f"))
-	_platform(Vector3(59, 6.2, -3), Vector3(13, 1.5, 11), Color("#a6b78d"))
-	# Scenic floating rocks and soft cloud puffs.
-	for i in range(34):
-		var cloud := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = randf_range(1.1, 2.8)
-		sphere.height = sphere.radius * 1.2
-		cloud.mesh = sphere
-		cloud.material_override = _mat(Color(0.91, 0.96, 1.0, 0.78))
-		cloud.position = Vector3(randf_range(-18, 78), randf_range(-5, 18), randf_range(-24, 24))
-		add_child(cloud)
-	# Decorative flags on the destination island.
-	var pole := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.045
-	cyl.bottom_radius = 0.06
-	cyl.height = 4.0
-	pole.mesh = cyl
-	pole.position = Vector3(62, 8.3, -3)
-	pole.material_override = _mat(Color("#594b43"))
-	add_child(pole)
-	var flag := _box(self, Vector3(62.8, 9.5, -3), Vector3(1.5, 0.85, 0.08), _mat(Color("#e45d59")))
-	flag.rotation_degrees.y = -12
+	# Runtime world content is owned by the camera-driven streaming manager.
+	var streamer := Node3D.new()
+	streamer.name = "WorldStreamer"
+	streamer.set_script(STREAMER_SCRIPT)
+	add_child(streamer)
+	streamer.initialize(player)
 
 func _spawn_player() -> void:
 	player = CharacterBody3D.new()
