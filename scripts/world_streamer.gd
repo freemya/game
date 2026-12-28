@@ -269,53 +269,6 @@ func _build_rock_island_details(root: Node3D, key: Vector2i) -> void:
 			var y := -0.65 - float(layer) * 0.72
 			var rock := _detail_sphere(root, Vector3(cos(angle) * radius, y, sin(angle) * radius), Vector3(rng.randf_range(1.2, 2.3), rng.randf_range(0.9, 1.8), rng.randf_range(1.1, 2.0)), rock_colors[rng.randi_range(0, 3)])
 			rock.rotation = Vector3(rng.randf_range(-0.5, 0.5), angle, rng.randf_range(-0.5, 0.5))
-	for i in range(9):
-		var x := rng.randf_range(-7.0, 7.0)
-		var z := rng.randf_range(-5.5, 5.5)
-		var boulder := _detail_sphere(root, Vector3(x, 0.95, z), Vector3(rng.randf_range(0.5, 1.25), rng.randf_range(0.35, 0.8), rng.randf_range(0.5, 1.0)), rock_colors[rng.randi_range(0, 3)])
-		boulder.rotation.y = rng.randf_range(0.0, TAU)
-
-func _build_woodland_details(root: Node3D, key: Vector2i) -> void:
-	var plank_materials := [_material(Color("#bd8550")), _material(Color("#d3a16a")), _material(Color("#9d663d"))]
-	for plank_index in range(13):
-		var plank := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(1.32, 0.075, 15.2)
-		plank.mesh = mesh
-		plank.position = Vector3(-7.8 + float(plank_index) * 1.3, 0.82, 0.0)
-		plank.material_override = plank_materials[plank_index % plank_materials.size()]
-		root.add_child(plank)
-	for side in [-1.0, 1.0]:
-		for post_index in range(5):
-			var post := MeshInstance3D.new()
-			var post_mesh := BoxMesh.new()
-			post_mesh.size = Vector3(0.24, 1.25, 0.24)
-			post.mesh = post_mesh
-			post.position = Vector3(-7.2 + float(post_index) * 3.6, 1.35, side * 7.2)
-			post.material_override = _material(Color("#69452f"))
-			root.add_child(post)
-		var rail := MeshInstance3D.new()
-		var rail_mesh := BoxMesh.new()
-		rail_mesh.size = Vector3(16.0, 0.18, 0.2)
-		rail.mesh = rail_mesh
-		rail.position = Vector3(0.0, 1.85, side * 7.2)
-		rail.material_override = _material(Color("#8d5a36"))
-		root.add_child(rail)
-	for lantern_x in [-5.5, 5.5]:
-		_detail_cone(root, Vector3(lantern_x, 1.8, -5.8), 2.0, 0.09, Color("#59402e"), 8)
-		_detail_sphere(root, Vector3(lantern_x, 2.9, -5.8), Vector3(0.42, 0.48, 0.42), Color("#ffd58a"), 0.3)
-
-func _build_rock_island_details(root: Node3D, key: Vector2i) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8200 + key.x * 53
-	var rock_colors := [Color("#77736e"), Color("#9b9184"), Color("#5e6264"), Color("#b2a493")]
-	for layer in range(3):
-		for i in range(15):
-			var angle := TAU * float(i) / 15.0 + float(layer) * 0.17
-			var radius := rng.randf_range(7.0, 9.0)
-			var y := -0.65 - float(layer) * 0.72
-			var rock := _detail_sphere(root, Vector3(cos(angle) * radius, y, sin(angle) * radius), Vector3(rng.randf_range(1.2, 2.3), rng.randf_range(0.9, 1.8), rng.randf_range(1.1, 2.0)), rock_colors[rng.randi_range(0, 3)])
-			rock.rotation = Vector3(rng.randf_range(-0.5, 0.5), angle, rng.randf_range(-0.5, 0.5))
 	for boulder_index in range(9):
 		var boulder_x := rng.randf_range(-7.0, 7.0)
 		var boulder_z := rng.randf_range(-5.5, 5.5)
