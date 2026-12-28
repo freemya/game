@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=24 format=3]
 
 [sub_resource type="CylinderMesh" id="IslandTop"]
 top_radius = 9.0
