@@ -125,13 +125,73 @@ func _material(color: Color, roughness := 0.88) -> StandardMaterial3D:
 	material.roughness = roughness
 	return material
 
+func _surface_material(theme: int) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec4 base_color : source_color = vec4(0.3, 0.4, 0.2, 1.0);
+uniform vec4 detail_color : source_color = vec4(0.5, 0.5, 0.5, 1.0);
+uniform int pattern = 0;
+uniform float roughness_value = 0.85;
+
+float hash2(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+float noise2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
+		mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void fragment() {
+	vec2 p = UV * vec2(18.0, 14.0);
+	float n = noise2(p * 2.2) * 0.55 + noise2(p * 7.0) * 0.25 + noise2(p * 17.0) * 0.2;
+	vec3 color = mix(base_color.rgb, detail_color.rgb, smoothstep(0.28, 0.82, n));
+	if (pattern == 1) {
+		float strata = smoothstep(0.42, 0.48, abs(fract(UV.y * 18.0 + n * 0.18) - 0.5));
+		color = mix(color, detail_color.rgb * 0.72, strata * 0.38);
+	} else if (pattern == 2) {
+		float plank = smoothstep(0.475, 0.50, abs(fract(UV.x * 5.0) - 0.5));
+		float seam = smoothstep(0.47, 0.50, abs(fract(UV.y * 2.0 + floor(UV.x * 5.0) * 0.37) - 0.5));
+		color = mix(color, detail_color.rgb * 0.42, max(plank, seam) * 0.8);
+		color *= 0.92 + 0.08 * sin(UV.y * 220.0 + n * 5.0);
+	} else if (pattern == 3) {
+		float crack_a = abs(noise2(p * 3.0) - 0.5);
+		float crack_b = abs(noise2(p * 3.0 + 8.3) - 0.5);
+		float cracks = 1.0 - smoothstep(0.025, 0.075, min(crack_a, crack_b));
+		color = mix(color, detail_color.rgb, cracks * 0.42);
+		color += vec3(0.035, 0.07, 0.09) * (1.0 - n);
+	}
+	ALBEDO = color;
+	ROUGHNESS = roughness_value;
+	METALLIC = pattern == 3 ? 0.12 : 0.0;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	var palettes := [
+		[Color("#527b3d"), Color("#b49a65"), 0.92],
+		[Color("#716c64"), Color("#b0a18a"), 0.96],
+		[Color("#9a6238"), Color("#d6a66b"), 0.78],
+		[Color("#8bd2e8"), Color("#e6fbff"), 0.24]
+	]
+	var palette: Array = palettes[clampi(theme, 0, palettes.size() - 1)]
+	material.set_shader_parameter("base_color", palette[0])
+	material.set_shader_parameter("detail_color", palette[1])
+	material.set_shader_parameter("pattern", theme)
+	material.set_shader_parameter("roughness_value", palette[2])
+	return material
+
 func _build_platform(root: Node3D, key: Vector2i) -> void:
-	var tint := Color("#b99a72") if key.x % 2 == 0 else Color("#9eae8a")
+	# Each island has its own visual identity: earth, layered rock, timber, and ice.
+	var theme := clampi(key.x, 0, 3)
 	var top := MeshInstance3D.new()
 	var top_mesh := BoxMesh.new()
 	top_mesh.size = PLATFORM_SIZE
 	top.mesh = top_mesh
-	top.material_override = _material(tint)
+	top.material_override = _surface_material(theme)
 	root.add_child(top)
 
 	var underside := MeshInstance3D.new()
@@ -139,8 +199,28 @@ func _build_platform(root: Node3D, key: Vector2i) -> void:
 	under_mesh.size = Vector3(PLATFORM_SIZE.x * 0.92, 2.8, PLATFORM_SIZE.z * 0.92)
 	underside.mesh = under_mesh
 	underside.position.y = -2.05
-	underside.material_override = _material(Color(tint.r * 0.48, tint.g * 0.43, tint.b * 0.4))
+	underside.material_override = _surface_material(1 if theme == 0 else theme)
 	root.add_child(underside)
+
+	# Small themed accents make the material changes readable from a distance.
+	if theme == 2:
+		for plank_index in range(7):
+			var seam := MeshInstance3D.new()
+			var seam_mesh := BoxMesh.new()
+			seam_mesh.size = Vector3(0.035, 0.018, PLATFORM_SIZE.z * 0.94)
+			seam.mesh = seam_mesh
+			seam.position = Vector3(-7.5 + float(plank_index) * 2.5, PLATFORM_SIZE.y * 0.5 + 0.012, 0.0)
+			seam.material_override = _material(Color("#503321"))
+			root.add_child(seam)
+	elif theme == 3:
+		for crystal_index in range(5):
+			var crystal := MeshInstance3D.new()
+			var crystal_mesh := PrismMesh.new()
+			crystal_mesh.size = Vector3(0.65, 1.1, 0.65)
+			crystal.mesh = crystal_mesh
+			crystal.position = Vector3(-6.0 + float(crystal_index) * 3.0, 1.0, -5.8 if crystal_index % 2 == 0 else 5.8)
+			crystal.material_override = _material(Color("#bcefff"), 0.22)
+			root.add_child(crystal)
 
 	var body := StaticBody3D.new()
 	root.add_child(body)
