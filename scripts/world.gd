@@ -46,7 +46,7 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.68, 0.81, 0.93)
-	env.fog_density = 0.003
+	env.fog_density = 0.006
 	world_env.environment = env
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
