@@ -77,7 +77,6 @@ func _load_chunk(key: Vector2i) -> void:
 	add_child(root)
 	_build_platform(root, key)
 	_build_theme_details(root, clampi(int(key.x / 3), 0, 3), key)
-	_build_near_details(root, key)
 	_build_level_sign(root, key)
 	_build_direction_arrow(root)
 	loaded_chunks[key] = root
@@ -377,40 +376,6 @@ func _build_level_sign(root: Node3D, key: Vector2i) -> void:
 	number.outline_size = 8
 	number.outline_modulate = Color("#29221d")
 	root.add_child(number)
-
-func _build_near_details(root: Node3D, key: Vector2i) -> void:
-	# Close-range details are deliberately lightweight and grouped per chunk.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(key.x * 928371 + 1777)
-	var rock_material := _material(Color("#817b72"))
-	for i in range(8):
-		var rock := MeshInstance3D.new()
-		var mesh := SphereMesh.new()
-		mesh.radius = rng.randf_range(0.25, 0.65)
-		mesh.height = mesh.radius * 1.25
-		rock.mesh = mesh
-		rock.scale = Vector3(1.2, 0.7, 0.9)
-		rock.position = Vector3(rng.randf_range(-8.0, 8.0), -0.8, rng.randf_range(-6.0, 6.0))
-		rock.material_override = rock_material
-		root.add_child(rock)
-
-	if key.x == ROUTE_CHUNK_COUNT - 1:
-		var pole := MeshInstance3D.new()
-		var pole_mesh := CylinderMesh.new()
-		pole_mesh.top_radius = 0.045
-		pole_mesh.bottom_radius = 0.06
-		pole_mesh.height = 3.6
-		pole.mesh = pole_mesh
-		pole.position = Vector3(6.0, 2.55, 0.0)
-		pole.material_override = _material(Color("#594b43"))
-		root.add_child(pole)
-		var flag := MeshInstance3D.new()
-		var flag_mesh := BoxMesh.new()
-		flag_mesh.size = Vector3(1.4, 0.8, 0.08)
-		flag.mesh = flag_mesh
-		flag.position = Vector3(6.7, 3.2, 0.0)
-		flag.material_override = _material(Color("#e45d59"))
-		root.add_child(flag)
 
 
 ## Request an external scene/texture without blocking the main thread.
