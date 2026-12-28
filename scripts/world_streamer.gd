@@ -75,7 +75,6 @@ func _load_chunk(key: Vector2i) -> void:
 	root.name = "Chunk_%d_%d" % [key.x, key.y]
 	root.position = Vector3(float(key.x) * chunk_size, float(key.x) * 0.85, sin(float(key.x) * 0.62) * 3.5)
 	add_child(root)
-	var distance := absf(float(key.x - _world_to_chunk(target.global_position).x))
 	_build_platform(root, key)
 	_build_theme_details(root, clampi(int(key.x / 3), 0, 3), key)
 	_build_near_details(root, key)
@@ -157,7 +156,7 @@ void fragment() {
 
 func _build_platform(root: Node3D, key: Vector2i) -> void:
 	var theme := clampi(int(key.x / 3), 0, 3)
-		# Full-quality island surface with a procedural material.
+	# Full-quality island surface with a procedural material.
 	var top := MeshInstance3D.new()
 	var top_mesh := BoxMesh.new()
 	top_mesh.size = PLATFORM_SIZE
