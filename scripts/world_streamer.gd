@@ -7,6 +7,7 @@ extends Node3D
 @export_range(2, 7, 1) var unload_radius := 3
 @export_range(1, 32, 1) var max_loaded_chunks := 9
 @export var update_interval := 0.25
+@export var predictive_prefetch_seconds := 0.8
 @export var asset_cache_budget_mb := 256.0
 
 const ROUTE_CHUNK_COUNT := 6
@@ -56,9 +57,25 @@ func _update_streaming(force: bool) -> void:
 		return
 	_last_center = center
 
+	# Unload first so newly needed chunks have room under the active-chunk cap.
+	# A wider unload radius prevents repeated load/unload churn at boundaries.
+	for key in loaded_chunks.keys():
+		var player_distance := Vector2(key.x - player_chunk.x, key.y - player_chunk.y).length()
+		var camera_distance := Vector2(key.x - camera_chunk.x, key.y - camera_chunk.y).length()
+		if minf(player_distance, camera_distance) > float(unload_radius):
+			_unload_chunk(key)
+
 	var wanted: Array[Vector2i] = []
-	# Keep the player's current chunk first, then load chunks near the camera.
+	# Keep the player's current chunk first.
 	_add_wanted_chunk(wanted, player_chunk)
+
+	# Predict movement so the next chunk can be ready before the player reaches it.
+	if target is CharacterBody3D:
+		var body := target as CharacterBody3D
+		var predicted_position := target.global_position + Vector3(body.velocity.x, 0.0, body.velocity.z) * predictive_prefetch_seconds
+		_add_wanted_chunk(wanted, _world_to_chunk(predicted_position))
+
+	# Then load the camera neighborhood from near to far.
 	for ring in range(load_radius + 1):
 		for x in range(center.x - ring, center.x + ring + 1):
 			for z in range(center.y - ring, center.y + ring + 1):
@@ -73,13 +90,6 @@ func _update_streaming(force: bool) -> void:
 			break
 		if not loaded_chunks.has(key):
 			_load_chunk(key)
-
-	# Unload only when a chunk is far from BOTH the player and camera.
-	for key in loaded_chunks.keys():
-		var player_distance := Vector2(key.x - player_chunk.x, key.y - player_chunk.y).length()
-		var camera_distance := Vector2(key.x - camera_chunk.x, key.y - camera_chunk.y).length()
-		if minf(player_distance, camera_distance) > float(unload_radius):
-			_unload_chunk(key)
 
 func _add_wanted_chunk(wanted: Array[Vector2i], key: Vector2i) -> void:
 	if _is_route_chunk(key) and not wanted.has(key):
