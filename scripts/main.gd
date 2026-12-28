@@ -91,9 +91,9 @@ func _build_island(origin: Vector3, island_id: int) -> void:
 	var collision := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
 	cylinder.radius = 5.15
-	cylinder.height = 1.15
+	cylinder.height = 1.25
 	collision.shape = cylinder
-	collision.position.y = 0.0
+	collision.position.y = 0.12
 	island.add_child(collision)
 
 	_scatter_rocks(island, island_id)
@@ -123,10 +123,10 @@ func _make_top_mesh(island_id: int) -> ArrayMesh:
 			var blend := outer_r
 			var c := center_color.lerp(outer_color, blend)
 			if ring == 1:
-				_push_triangle(st, center, p10, p11, c)
+				_push_triangle(st, center, p11, p10, c)
 			else:
-				_push_triangle(st, p00, p10, p11, c)
-				_push_triangle(st, p00, p11, p01, c)
+				_push_triangle(st, p00, p11, p10, c)
+				_push_triangle(st, p00, p01, p11, c)
 	st.generate_normals()
 	return st.commit()
 
