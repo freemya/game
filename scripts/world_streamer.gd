@@ -10,7 +10,7 @@ extends Node3D
 @export var predictive_prefetch_seconds := 0.8
 @export var asset_cache_budget_mb := 256.0
 
-const ROUTE_CHUNK_COUNT := 12
+const ROUTE_CHUNK_COUNT := 4
 const PLATFORM_SIZE := Vector3(18.0, 1.5, 16.0)
 
 var target: Node3D
@@ -51,7 +51,7 @@ func _update_streaming(force: bool) -> void:
 	var player_chunk := _world_to_chunk(target.global_position)
 	_last_center = player_chunk
 	var wanted: Array[Vector2i] = []
-	# The complete-detail route keeps all twelve islands visible.
+	# Only the four art-directed showcase islands remain.
 	for route_index in range(ROUTE_CHUNK_COUNT):
 		wanted.append(Vector2i(route_index, 0))
 
@@ -76,9 +76,7 @@ func _load_chunk(key: Vector2i) -> void:
 	root.position = Vector3(float(key.x) * chunk_size, float(key.x) * 0.85, sin(float(key.x) * 0.62) * 3.5)
 	add_child(root)
 	_build_platform(root, key)
-	_build_theme_details(root, clampi(int(key.x / 3), 0, 3), key)
-	_build_level_sign(root, key)
-	_build_direction_arrow(root)
+	_build_theme_details(root, key.x, key)
 	loaded_chunks[key] = root
 
 func _unload_chunk(key: Vector2i) -> void:
@@ -154,51 +152,65 @@ void fragment() {
 	return material
 
 func _build_platform(root: Node3D, key: Vector2i) -> void:
-	var theme := clampi(int(key.x / 3), 0, 3)
-	# Full-quality island surface with a procedural material.
-	var top := MeshInstance3D.new()
-	var top_mesh := BoxMesh.new()
-	top_mesh.size = PLATFORM_SIZE
-	top.mesh = top_mesh
-	top.material_override = _surface_material(theme)
-	root.add_child(top)
+	var theme := clampi(key.x, 0, 3)
+	var top_colors := [Color("#628d42"), Color("#827c72"), Color("#a96f3f"), Color("#a9e6f5")]
+	var top_material := _material(top_colors[theme], 0.82 if theme != 3 else 0.24)
+	var cliff_material := _material(Color("#5c554d") if theme != 3 else Color("#7eb9d0"), 0.95 if theme != 3 else 0.28)
 
-	var underside := MeshInstance3D.new()
-	var under_mesh := BoxMesh.new()
-	under_mesh.size = Vector3(PLATFORM_SIZE.x * 0.92, 2.8, PLATFORM_SIZE.z * 0.92)
-	underside.mesh = under_mesh
-	underside.position.y = -2.05
-	underside.material_override = _surface_material(1 if theme == 0 else theme)
-	root.add_child(underside)
+	# Tapered faceted floating-island body instead of the old square slab.
+	var cliff := MeshInstance3D.new()
+	var cliff_mesh := CylinderMesh.new()
+	cliff_mesh.top_radius = 9.0
+	cliff_mesh.bottom_radius = 1.35
+	cliff_mesh.height = 5.2
+	cliff_mesh.radial_segments = 12
+	cliff.mesh = cliff_mesh
+	cliff.position.y = -1.85
+	cliff.material_override = cliff_material
+	root.add_child(cliff)
 
-	if theme == 2:
-		for plank_index in range(7):
-			var seam := MeshInstance3D.new()
-			var seam_mesh := BoxMesh.new()
-			seam_mesh.size = Vector3(0.035, 0.018, PLATFORM_SIZE.z * 0.94)
-			seam.mesh = seam_mesh
-			seam.position = Vector3(-7.5 + float(plank_index) * 2.5, PLATFORM_SIZE.y * 0.5 + 0.012, 0.0)
-			seam.material_override = _material(Color("#503321"))
-			root.add_child(seam)
-	elif theme == 3:
-		for crystal_index in range(5):
-			var crystal := MeshInstance3D.new()
-			var crystal_mesh := PrismMesh.new()
-			crystal_mesh.size = Vector3(0.65, 1.1, 0.65)
-			crystal.mesh = crystal_mesh
-			crystal.position = Vector3(-6.0 + float(crystal_index) * 3.0, 1.0, -5.8 if crystal_index % 2 == 0 else 5.8)
-			crystal.material_override = _material(Color("#bcefff"), 0.22)
-			root.add_child(crystal)
+	var rim := MeshInstance3D.new()
+	var rim_mesh := CylinderMesh.new()
+	rim_mesh.top_radius = 9.15
+	rim_mesh.bottom_radius = 8.65
+	rim_mesh.height = 0.72
+	rim_mesh.radial_segments = 12
+	rim.mesh = rim_mesh
+	rim.position.y = 0.38
+	rim.material_override = top_material
+	root.add_child(rim)
+
+	for ledge_index in range(2):
+		var ledge := MeshInstance3D.new()
+		var ledge_mesh := CylinderMesh.new()
+		ledge_mesh.top_radius = 7.7 - float(ledge_index) * 2.0
+		ledge_mesh.bottom_radius = 6.8 - float(ledge_index) * 2.0
+		ledge_mesh.height = 0.42
+		ledge_mesh.radial_segments = 12
+		ledge.mesh = ledge_mesh
+		ledge.position.y = -0.55 - float(ledge_index) * 1.0
+		ledge.material_override = _material(Color("#74685c") if theme != 3 else Color("#83c7dc"))
+		root.add_child(ledge)
 
 	var body := StaticBody3D.new()
 	root.add_child(body)
 	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = PLATFORM_SIZE
+	var shape := CylinderShape3D.new()
+	shape.radius = 8.9
+	shape.height = 1.5
 	collision.shape = shape
+	collision.position.y = 0.02
 	body.add_child(collision)
 
-
+	if theme == 2:
+		for plank_index in range(13):
+			var plank := MeshInstance3D.new()
+			var plank_mesh := BoxMesh.new()
+			plank_mesh.size = Vector3(1.36, 0.16, 15.8)
+			plank.mesh = plank_mesh
+			plank.position = Vector3(-7.8 + float(plank_index) * 1.3, 0.82, 0.0)
+			plank.material_override = _material([Color("#bd8550"), Color("#d3a16a"), Color("#9d663d")][plank_index % 3])
+			root.add_child(plank)
 func _build_theme_details(root: Node3D, theme: int, key: Vector2i) -> void:
 	match theme:
 		0:
