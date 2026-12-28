@@ -76,7 +76,7 @@ func _load_chunk(key: Vector2i) -> void:
 	root.position = Vector3(float(key.x) * chunk_size, float(key.x) * 0.85, sin(float(key.x) * 0.62) * 3.5)
 	add_child(root)
 	var distance := absf(float(key.x - _world_to_chunk(target.global_position).x))
-	_build_platform(root, key, false, false)
+	_build_platform(root, key)
 	_build_theme_details(root, clampi(int(key.x / 3), 0, 3), key)
 	_build_near_details(root, key)
 	_build_level_sign(root, key)
@@ -89,9 +89,6 @@ func _unload_chunk(key: Vector2i) -> void:
 	if is_instance_valid(root):
 		root.queue_free()
 
-func _is_near_player(key: Vector2i) -> bool:
-	var player_key := _world_to_chunk(target.global_position)
-	return Vector2(key.x - player_key.x, key.y - player_key.y).length() <= 1.25
 
 func _material(color: Color, roughness := 0.88) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -158,27 +155,14 @@ void fragment() {
 	material.set_shader_parameter("roughness_value", palette[2])
 	return material
 
-func _build_platform(root: Node3D, key: Vector2i, wireframe_only: bool = false, simple_surface: bool = false) -> void:
+func _build_platform(root: Node3D, key: Vector2i) -> void:
 	var theme := clampi(int(key.x / 3), 0, 3)
-	var theme_colors := [Color("#64864b"), Color("#77736b"), Color("#a87345"), Color("#9bdff0")]
-	if wireframe_only:
-		# Distant low-quality islands are untextured edge lines only.
-		var line_material := _material(Color("#c5dce8"), 0.95)
-		line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		line_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		line_material.albedo_color.a = 0.82
-		_add_wire_box(root, Vector3(0.0, 0.0, 0.0), PLATFORM_SIZE, 0.075, line_material)
-		_add_wire_box(root, Vector3(0.0, -2.05, 0.0), Vector3(PLATFORM_SIZE.x * 0.92, 2.8, PLATFORM_SIZE.z * 0.92), 0.055, line_material)
-		return
-
-	# Full-quality island surface with a procedural material.
+		# Full-quality island surface with a procedural material.
 	var top := MeshInstance3D.new()
 	var top_mesh := BoxMesh.new()
 	top_mesh.size = PLATFORM_SIZE
 	top.mesh = top_mesh
-	top.material_override = _material(theme_colors[theme]) if simple_surface else _surface_material(theme)
-	if simple_surface:
-		top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	top.material_override = _surface_material(theme)
 	root.add_child(top)
 
 	var underside := MeshInstance3D.new()
@@ -186,12 +170,10 @@ func _build_platform(root: Node3D, key: Vector2i, wireframe_only: bool = false, 
 	under_mesh.size = Vector3(PLATFORM_SIZE.x * 0.92, 2.8, PLATFORM_SIZE.z * 0.92)
 	underside.mesh = under_mesh
 	underside.position.y = -2.05
-	underside.material_override = _material(Color("#59636a")) if simple_surface else _surface_material(1 if theme == 0 else theme)
-	if simple_surface:
-		underside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	underside.material_override = _surface_material(1 if theme == 0 else theme)
 	root.add_child(underside)
 
-	if not simple_surface and theme == 2:
+	if theme == 2:
 		for plank_index in range(7):
 			var seam := MeshInstance3D.new()
 			var seam_mesh := BoxMesh.new()
@@ -200,7 +182,7 @@ func _build_platform(root: Node3D, key: Vector2i, wireframe_only: bool = false, 
 			seam.position = Vector3(-7.5 + float(plank_index) * 2.5, PLATFORM_SIZE.y * 0.5 + 0.012, 0.0)
 			seam.material_override = _material(Color("#503321"))
 			root.add_child(seam)
-	elif not simple_surface and theme == 3:
+	elif theme == 3:
 		for crystal_index in range(5):
 			var crystal := MeshInstance3D.new()
 			var crystal_mesh := PrismMesh.new()
@@ -343,28 +325,6 @@ func _build_ice_kingdom_details(root: Node3D, key: Vector2i) -> void:
 		var z := rng.randf_range(-5.5, 5.5)
 		_detail_sphere(root, Vector3(x, 0.93, z), Vector3(0.7, 0.16, 0.65), Color("#e8fbff"), 0.18)
 
-func _add_wire_box(root: Node3D, center: Vector3, size: Vector3, thickness: float, material: Material) -> void:
-	var half := size * 0.5
-	var corners := [
-		Vector3(-half.x, -half.y, -half.z), Vector3(half.x, -half.y, -half.z),
-		Vector3(-half.x, half.y, -half.z), Vector3(half.x, half.y, -half.z),
-		Vector3(-half.x, -half.y, half.z), Vector3(half.x, -half.y, half.z),
-		Vector3(-half.x, half.y, half.z), Vector3(half.x, half.y, half.z)
-	]
-	var edges := [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]]
-	for edge in edges:
-		var a: Vector3 = corners[edge[0]]
-		var b: Vector3 = corners[edge[1]]
-		var delta := b - a
-		var bar := MeshInstance3D.new()
-		var bar_mesh := BoxMesh.new()
-		bar_mesh.size = Vector3(thickness, thickness, delta.length() + thickness)
-		bar.mesh = bar_mesh
-		bar.position = center + (a + b) * 0.5
-		bar.look_at(bar.position + delta.normalized(), Vector3.UP)
-		bar.material_override = material
-		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(bar)
 
 func _build_direction_arrow(root: Node3D) -> void:
 	# Bright, flat arrow points along the island route (+X).
@@ -374,7 +334,7 @@ func _build_direction_arrow(root: Node3D) -> void:
 	var shaft_mesh := BoxMesh.new()
 	shaft_mesh.size = Vector3(3.2, 0.055, 0.16)
 	shaft.mesh = shaft_mesh
-	shaft.position = Vector3(1.0, PLATFORM_SIZE.y * 0.5 + 0.045, 0.0)
+	shaft.position = Vector3(1.0, PLATFORM_SIZE.y * 0.5 + 0.18, 0.0)
 	shaft.material_override = arrow_material
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(shaft)
@@ -453,17 +413,6 @@ func _build_near_details(root: Node3D, key: Vector2i) -> void:
 		flag.material_override = _material(Color("#e45d59"))
 		root.add_child(flag)
 
-func _build_far_details(root: Node3D, key: Vector2i) -> void:
-	# Far chunks keep only a cheap silhouette detail set.
-	var ridge := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = 2.2
-	mesh.height = 1.2
-	ridge.mesh = mesh
-	ridge.scale = Vector3(2.0, 0.35, 1.3)
-	ridge.position = Vector3(0.0, 1.0, -2.0)
-	ridge.material_override = _material(Color("#81977d"))
-	root.add_child(ridge)
 
 ## Request an external scene/texture without blocking the main thread.
 ## Call this for assets stored in res:// or user://.
