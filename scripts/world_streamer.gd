@@ -53,8 +53,6 @@ func _update_streaming(force: bool) -> void:
 	if camera_chunk.distance_to(player_chunk) <= 1:
 		center = Vector2i(roundi((player_chunk.x + camera_chunk.x) * 0.5), roundi((player_chunk.y + camera_chunk.y) * 0.5))
 
-	if not force and center == _last_center:
-		return
 	_last_center = center
 
 	# Unload first so newly needed chunks have room under the active-chunk cap.
