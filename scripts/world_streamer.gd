@@ -61,43 +61,30 @@ func _update_streaming(force: bool) -> void:
 
 	var player_chunk := _world_to_chunk(target.global_position)
 	var camera_chunk := _world_to_chunk(_camera_position())
-	var center := player_chunk
-	if camera_chunk.distance_to(player_chunk) <= 1:
-		center = Vector2i(roundi((player_chunk.x + camera_chunk.x) * 0.5), roundi((player_chunk.y + camera_chunk.y) * 0.5))
+	_last_center = player_chunk
 
-	_last_center = center
+	# Low quality keeps only the current landing and the next island.
+	# High quality creates the whole route, while distant islands use cheap LOD meshes.
+	var wanted: Array[Vector2i] = []
+	if high_quality:
+		for route_index in range(ROUTE_CHUNK_COUNT):
+			wanted.append(Vector2i(route_index, 0))
+	else:
+		_add_wanted_chunk(wanted, player_chunk)
+		var next_index := mini(player_chunk.x + 1, ROUTE_CHUNK_COUNT - 1)
+		_add_wanted_chunk(wanted, Vector2i(next_index, 0))
+		if target is CharacterBody3D:
+			var body := target as CharacterBody3D
+			var predicted := _world_to_chunk(target.global_position + Vector3(body.velocity.x, 0.0, body.velocity.z) * predictive_prefetch_seconds)
+			if predicted.x > player_chunk.x:
+				_add_wanted_chunk(wanted, predicted)
 
-	# Unload first so newly needed chunks have room under the active-chunk cap.
-	# A wider unload radius prevents repeated load/unload churn at boundaries.
+	# Remove chunks outside the active quality-mode set.
 	for key in loaded_chunks.keys():
-		var player_distance := Vector2(key.x - player_chunk.x, key.y - player_chunk.y).length()
-		var camera_distance := Vector2(key.x - camera_chunk.x, key.y - camera_chunk.y).length()
-		if minf(player_distance, camera_distance) > float(unload_radius):
+		if not wanted.has(key):
 			_unload_chunk(key)
 
-	var wanted: Array[Vector2i] = []
-	# Keep the player's current chunk first.
-	_add_wanted_chunk(wanted, player_chunk)
-
-	# Predict movement so the next chunk can be ready before the player reaches it.
-	if target is CharacterBody3D:
-		var body := target as CharacterBody3D
-		var predicted_position := target.global_position + Vector3(body.velocity.x, 0.0, body.velocity.z) * predictive_prefetch_seconds
-		_add_wanted_chunk(wanted, _world_to_chunk(predicted_position))
-
-	# Then load the camera neighborhood from near to far.
-	for ring in range(load_radius + 1):
-		for x in range(center.x - ring, center.x + ring + 1):
-			for z in range(center.y - ring, center.y + ring + 1):
-				if maxi(absi(x - center.x), absi(z - center.y)) != ring:
-					continue
-				var key := Vector2i(x, z)
-				if _is_route_chunk(key) and not wanted.has(key):
-					wanted.append(key)
-
 	for key in wanted:
-		if loaded_chunks.size() >= max_loaded_chunks:
-			break
 		if not loaded_chunks.has(key):
 			_load_chunk(key)
 
@@ -114,11 +101,13 @@ func _load_chunk(key: Vector2i) -> void:
 	root.name = "Chunk_%d_%d" % [key.x, key.y]
 	root.position = Vector3(float(key.x) * chunk_size, float(key.x) * 0.85, sin(float(key.x) * 0.62) * 3.5)
 	add_child(root)
-	_build_platform(root, key, not high_quality)
+	var distance := absf(float(key.x - _world_to_chunk(target.global_position).x))
+	var simplified := not high_quality or distance > 2.0
+	_build_platform(root, key, simplified)
 	if high_quality:
-		if _is_near_player(key):
+		if distance <= 1.25:
 			_build_near_details(root, key)
-		else:
+		elif distance <= 4.0:
 			_build_far_details(root, key)
 	_build_level_sign(root, key)
 	loaded_chunks[key] = root
@@ -205,7 +194,13 @@ func _build_platform(root: Node3D, key: Vector2i, outline_only: bool = false) ->
 	var top_mesh := BoxMesh.new()
 	top_mesh.size = PLATFORM_SIZE
 	top.mesh = top_mesh
-	top.material_override = _material([Color("#64864b"), Color("#77736b"), Color("#a87345"), Color("#9bdff0")][theme]) if outline_only else _surface_material(theme)
+	if outline_only:
+		var far_colors := [Color("#8b9b82"), Color("#92918b"), Color("#a58b75"), Color("#a9c9d0")]
+		var fade := clampf(absf(float(key.x - _world_to_chunk(target.global_position).x)) / 12.0, 0.0, 1.0)
+		top.material_override = _material(far_colors[theme].lerp(Color("#9eb5c8"), fade * 0.48))
+		top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		top.material_override = _surface_material(theme)
 	root.add_child(top)
 
 	var underside := MeshInstance3D.new()
@@ -213,7 +208,9 @@ func _build_platform(root: Node3D, key: Vector2i, outline_only: bool = false) ->
 	under_mesh.size = Vector3(PLATFORM_SIZE.x * 0.92, 2.8, PLATFORM_SIZE.z * 0.92)
 	underside.mesh = under_mesh
 	underside.position.y = -2.05
-	underside.material_override = _material(Color("#454e4b")) if outline_only else _surface_material(1 if theme == 0 else theme)
+	underside.material_override = _material(Color("#59636a")) if outline_only else _surface_material(1 if theme == 0 else theme)
+	if outline_only:
+		underside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(underside)
 
 	# Small themed accents make the material changes readable from a distance.
