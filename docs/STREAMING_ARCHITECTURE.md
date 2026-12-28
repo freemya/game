@@ -17,7 +17,7 @@ Keep the active 3D world proportional to the player's and camera's local area in
 ## Current implementation
 
 - `scripts/world_streamer.gd` owns the loaded-chunk dictionary.
-- The playable sample route is six chunks along the X axis.
+- The playable test map is a compact route of four connected floating-island chunks along the X axis. This is intentionally small but long enough to verify that old chunks unload as the player advances.
 - Each chunk owns its visual meshes and StaticBody3D collision.
 - Chunk creation is deterministic for its coordinate.
 - Scene/texture assets can be queued through `request_asset(path)`, polled without blocking, retrieved with `get_cached_asset(path)`, and released with `release_asset(path)`.
@@ -25,9 +25,9 @@ Keep the active 3D world proportional to the player's and camera's local area in
 
 ## Why the load and unload radii differ
 
-A load radius of 2 and unload radius of 3 creates hysteresis. A chunk is not destroyed immediately when it leaves the load radius, which reduces repeated allocation and visible popping as the camera moves around a boundary.
+A load radius of 1 and unload radius of 2 creates hysteresis. A chunk is not destroyed immediately when it leaves the load radius, which reduces repeated allocation and visible popping as the camera moves around a boundary.
 
-The player chunk is always considered before camera-neighborhood chunks. A short velocity-based prediction also queues the next route chunk. This prevents camera orbiting from unloading the ground currently supporting the player and reduces last-second chunk creation.
+The player chunk is always considered before camera-neighborhood chunks. A short velocity-based prediction also queues the next route chunk. The four-chunk route lets the test exercise both preloading ahead and unloading behind without creating a large map. This prevents camera orbiting from unloading the ground currently supporting the player and reduces last-second chunk creation.
 
 ## Next engineering milestones
 
