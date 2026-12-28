@@ -74,8 +74,15 @@ func _load_chunk(key: Vector2i) -> void:
 	root.name = "Chunk_%d_%d" % [key.x, key.y]
 	root.position = Vector3(float(key.x) * chunk_size, float(key.x) * 0.85, sin(float(key.x) * 0.62) * 3.5)
 	add_child(root)
-	_build_platform(root, key)
-	_build_theme_details(root, key.x, key)
+	if key.x == 0:
+		# First island: load the detailed reference-inspired showcase scene.
+		var showcase := Node3D.new()
+		showcase.name = "ReferenceStyleFloatingIsland"
+		showcase.set_script(preload("res://scripts/floating_island_showcase.gd"))
+		root.add_child(showcase)
+	else:
+		_build_platform(root, key)
+		_build_theme_details(root, key.x, key)
 	loaded_chunks[key] = root
 
 func _unload_chunk(key: Vector2i) -> void:
