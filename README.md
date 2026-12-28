@@ -32,3 +32,13 @@ A stylized 3D third-person platforming prototype built with **Godot 4.3**. The p
 This is the first implementation milestone of the streaming architecture, not a finished virtualized-geometry renderer. Godot's normal frustum culling and mesh rendering still handle per-frame visibility. The current test map is a compact four-island route. It uses procedural chunk meshes and collision generated at runtime so the load/unload behavior can be tested without a large world. Texture mip streaming, a disk-backed binary world format, and a GPU-driven Nanite-style geometry system are not implemented yet. Velocity-based predictive prefetch is implemented at a basic chunk level. Resource cache byte accounting is an estimate, not a measurement of actual VRAM usage.
 
 For design details and next steps, see [docs/STREAMING_ARCHITECTURE.md](docs/STREAMING_ARCHITECTURE.md).
+
+## Four-island material pass
+
+The four compact test islands now use distinct procedural Godot 4.3 shader materials:
+1. **Earth and grass** — mottled green/brown ground.
+2. **Layered rock** — weathered stone with horizontal strata on the island body.
+3. **Timber** — warm wooden floor with visible plank seams.
+4. **Frozen kingdom** — pale blue ice with crack-like variation and crystal accents.
+
+These are generated in the project at runtime; no external texture downloads are required. The shader patterns are stylized procedural surfaces, not scanned photorealistic texture maps.
