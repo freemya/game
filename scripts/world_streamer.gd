@@ -60,25 +60,15 @@ func _update_streaming(force: bool) -> void:
 		return
 
 	var player_chunk := _world_to_chunk(target.global_position)
-	var camera_chunk := _world_to_chunk(_camera_position())
 	_last_center = player_chunk
-
-	# Low quality keeps only the current landing and the next island.
-	# High quality creates the whole route, while distant islands use cheap LOD meshes.
 	var wanted: Array[Vector2i] = []
-	if high_quality:
-		for route_index in range(ROUTE_CHUNK_COUNT):
-			wanted.append(Vector2i(route_index, 0))
-	else:
-		_add_wanted_chunk(wanted, player_chunk)
-		var next_index := mini(player_chunk.x + 1, ROUTE_CHUNK_COUNT - 1)
-		_add_wanted_chunk(wanted, Vector2i(next_index, 0))
+	# All route islands remain visible. In low mode, distant islands are wireframe only.
+	for route_index in range(ROUTE_CHUNK_COUNT):
+		wanted.append(Vector2i(route_index, 0))
 
-	# Remove chunks outside the active quality-mode set.
 	for key in loaded_chunks.keys():
 		if not wanted.has(key):
 			_unload_chunk(key)
-
 	for key in wanted:
 		if not loaded_chunks.has(key):
 			_load_chunk(key)
@@ -97,14 +87,18 @@ func _load_chunk(key: Vector2i) -> void:
 	root.position = Vector3(float(key.x) * chunk_size, float(key.x) * 0.85, sin(float(key.x) * 0.62) * 3.5)
 	add_child(root)
 	var distance := absf(float(key.x - _world_to_chunk(target.global_position).x))
-	var simplified := not high_quality or distance > 2.0
-	_build_platform(root, key, simplified)
+	var wireframe_only := not high_quality and distance > 1.0
+	var simple_surface := not high_quality
+	_build_platform(root, key, wireframe_only, simple_surface)
 	if high_quality:
 		if distance <= 1.25:
 			_build_near_details(root, key)
 		elif distance <= 4.0:
 			_build_far_details(root, key)
-	_build_level_sign(root, key)
+	if high_quality or distance <= 1.0:
+		_build_level_sign(root, key)
+	if not wireframe_only:
+		_build_direction_arrow(root)
 	loaded_chunks[key] = root
 
 func _unload_chunk(key: Vector2i) -> void:
@@ -182,20 +176,27 @@ void fragment() {
 	material.set_shader_parameter("roughness_value", palette[2])
 	return material
 
-func _build_platform(root: Node3D, key: Vector2i, outline_only: bool = false) -> void:
-	# Each island has its own visual identity: earth, layered rock, timber, and ice.
+func _build_platform(root: Node3D, key: Vector2i, wireframe_only: bool = false, simple_surface: bool = false) -> void:
 	var theme := clampi(int(key.x / 3), 0, 3)
+	var theme_colors := [Color("#64864b"), Color("#77736b"), Color("#a87345"), Color("#9bdff0")]
+	if wireframe_only:
+		# Distant low-quality islands are untextured edge lines only.
+		var line_material := _material(Color("#c5dce8"), 0.95)
+		line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		line_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		line_material.albedo_color.a = 0.82
+		_add_wire_box(root, Vector3(0.0, 0.0, 0.0), PLATFORM_SIZE, 0.075, line_material)
+		_add_wire_box(root, Vector3(0.0, -2.05, 0.0), Vector3(PLATFORM_SIZE.x * 0.92, 2.8, PLATFORM_SIZE.z * 0.92), 0.055, line_material)
+		return
+
+	# Current and next island in low mode: flat color, no procedural texture shader.
 	var top := MeshInstance3D.new()
 	var top_mesh := BoxMesh.new()
 	top_mesh.size = PLATFORM_SIZE
 	top.mesh = top_mesh
-	if outline_only:
-		var far_colors := [Color("#8b9b82"), Color("#92918b"), Color("#a58b75"), Color("#a9c9d0")]
-		var fade := clampf(absf(float(key.x - _world_to_chunk(target.global_position).x)) / 12.0, 0.0, 1.0)
-		top.material_override = _material(far_colors[theme].lerp(Color("#9eb5c8"), fade * 0.48))
+	top.material_override = _material(theme_colors[theme]) if simple_surface else _surface_material(theme)
+	if simple_surface:
 		top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	else:
-		top.material_override = _surface_material(theme)
 	root.add_child(top)
 
 	var underside := MeshInstance3D.new()
@@ -203,13 +204,12 @@ func _build_platform(root: Node3D, key: Vector2i, outline_only: bool = false) ->
 	under_mesh.size = Vector3(PLATFORM_SIZE.x * 0.92, 2.8, PLATFORM_SIZE.z * 0.92)
 	underside.mesh = under_mesh
 	underside.position.y = -2.05
-	underside.material_override = _material(Color("#59636a")) if outline_only else _surface_material(1 if theme == 0 else theme)
-	if outline_only:
+	underside.material_override = _material(Color("#59636a")) if simple_surface else _surface_material(1 if theme == 0 else theme)
+	if simple_surface:
 		underside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(underside)
 
-	# Small themed accents make the material changes readable from a distance.
-	if not outline_only and theme == 2:
+	if not simple_surface and theme == 2:
 		for plank_index in range(7):
 			var seam := MeshInstance3D.new()
 			var seam_mesh := BoxMesh.new()
@@ -218,7 +218,7 @@ func _build_platform(root: Node3D, key: Vector2i, outline_only: bool = false) ->
 			seam.position = Vector3(-7.5 + float(plank_index) * 2.5, PLATFORM_SIZE.y * 0.5 + 0.012, 0.0)
 			seam.material_override = _material(Color("#503321"))
 			root.add_child(seam)
-	elif not outline_only and theme == 3:
+	elif not simple_surface and theme == 3:
 		for crystal_index in range(5):
 			var crystal := MeshInstance3D.new()
 			var crystal_mesh := PrismMesh.new()
@@ -235,6 +235,53 @@ func _build_platform(root: Node3D, key: Vector2i, outline_only: bool = false) ->
 	shape.size = PLATFORM_SIZE
 	collision.shape = shape
 	body.add_child(collision)
+
+func _add_wire_box(root: Node3D, center: Vector3, size: Vector3, thickness: float, material: Material) -> void:
+	var half := size * 0.5
+	var corners := [
+		Vector3(-half.x, -half.y, -half.z), Vector3(half.x, -half.y, -half.z),
+		Vector3(-half.x, half.y, -half.z), Vector3(half.x, half.y, -half.z),
+		Vector3(-half.x, -half.y, half.z), Vector3(half.x, -half.y, half.z),
+		Vector3(-half.x, half.y, half.z), Vector3(half.x, half.y, half.z)
+	]
+	var edges := [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]]
+	for edge in edges:
+		var a: Vector3 = corners[edge[0]]
+		var b: Vector3 = corners[edge[1]]
+		var delta := b - a
+		var bar := MeshInstance3D.new()
+		var bar_mesh := BoxMesh.new()
+		bar_mesh.size = Vector3(thickness, thickness, delta.length() + thickness)
+		bar.mesh = bar_mesh
+		bar.position = center + (a + b) * 0.5
+		bar.look_at(bar.position + delta.normalized(), Vector3.UP)
+		bar.material_override = material
+		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(bar)
+
+func _build_direction_arrow(root: Node3D) -> void:
+	# Bright, flat arrow points along the island route (+X).
+	var arrow_material := _material(Color("#ffe18a"), 0.95)
+	arrow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var shaft := MeshInstance3D.new()
+	var shaft_mesh := BoxMesh.new()
+	shaft_mesh.size = Vector3(3.2, 0.055, 0.16)
+	shaft.mesh = shaft_mesh
+	shaft.position = Vector3(1.0, PLATFORM_SIZE.y * 0.5 + 0.045, 0.0)
+	shaft.material_override = arrow_material
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(shaft)
+
+	for side in [-1.0, 1.0]:
+		var head := MeshInstance3D.new()
+		var head_mesh := BoxMesh.new()
+		head_mesh.size = Vector3(0.95, 0.055, 0.16)
+		head.mesh = head_mesh
+		head.position = Vector3(2.35, PLATFORM_SIZE.y * 0.5 + 0.045, side * 0.34)
+		head.rotation.y = side * -0.62
+		head.material_override = arrow_material
+		head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(head)
 
 func _build_level_sign(root: Node3D, key: Vector2i) -> void:
 	# Numbered edge sign: the player can identify the island before stepping onto it.
