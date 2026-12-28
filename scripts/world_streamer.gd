@@ -11,7 +11,6 @@ extends Node3D
 @export var asset_cache_budget_mb := 256.0
 
 const ROUTE_CHUNK_COUNT := 4
-const PLATFORM_SIZE := Vector3(18.0, 1.5, 16.0)
 
 var target: Node3D
 var loaded_chunks: Dictionary = {}
@@ -335,59 +334,6 @@ func _build_ice_kingdom_details(root: Node3D, key: Vector2i) -> void:
 		var snow_z := rng.randf_range(-5.5, 5.5)
 		_detail_sphere(root, Vector3(snow_x, 0.93, snow_z), Vector3(0.7, 0.16, 0.65), Color("#e8fbff"), 0.18)
 
-
-func _build_direction_arrow(root: Node3D) -> void:
-	# Bright, flat arrow points along the island route (+X).
-	var arrow_material := _material(Color("#ffe18a"), 0.95)
-	arrow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var shaft := MeshInstance3D.new()
-	var shaft_mesh := BoxMesh.new()
-	shaft_mesh.size = Vector3(3.2, 0.055, 0.16)
-	shaft.mesh = shaft_mesh
-	shaft.position = Vector3(1.0, PLATFORM_SIZE.y * 0.5 + 0.18, 0.0)
-	shaft.material_override = arrow_material
-	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(shaft)
-
-	for side in [-1.0, 1.0]:
-		var head := MeshInstance3D.new()
-		var head_mesh := BoxMesh.new()
-		head_mesh.size = Vector3(0.95, 0.055, 0.16)
-		head.mesh = head_mesh
-		head.position = Vector3(2.35, PLATFORM_SIZE.y * 0.5 + 0.18, side * 0.34)
-		head.rotation.y = side * -0.62
-		head.material_override = arrow_material
-		head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(head)
-
-func _build_level_sign(root: Node3D, key: Vector2i) -> void:
-	# Numbered edge sign: the player can identify the island before stepping onto it.
-	var post := MeshInstance3D.new()
-	var post_mesh := BoxMesh.new()
-	post_mesh.size = Vector3(0.16, 2.8, 0.16)
-	post.mesh = post_mesh
-	post.position = Vector3(-7.35, 1.4, 0.0)
-	post.material_override = _material(Color("#51483f"))
-	root.add_child(post)
-
-	var board := MeshInstance3D.new()
-	var board_mesh := BoxMesh.new()
-	board_mesh.size = Vector3(2.6, 1.15, 0.18)
-	board.mesh = board_mesh
-	board.position = Vector3(-7.35, 2.45, 0.0)
-	board.material_override = _material(Color("#49382d"))
-	root.add_child(board)
-
-	var number := Label3D.new()
-	number.text = "%02d / %02d" % [key.x + 1, ROUTE_CHUNK_COUNT]
-	number.font_size = 72
-	number.pixel_size = 0.008
-	number.position = Vector3(-7.35, 2.45, 0.105)
-	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	number.modulate = Color("#fff1c9")
-	number.outline_size = 8
-	number.outline_modulate = Color("#29221d")
-	root.add_child(number)
 
 
 ## Request an external scene/texture without blocking the main thread.
