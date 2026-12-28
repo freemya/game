@@ -20,9 +20,21 @@ var pending_assets: Dictionary = {}
 var _update_timer := 0.0
 var _last_center := Vector2i(999999, 999999)
 var _estimated_cache_bytes := 0
+var high_quality := true
 
 func initialize(follow_target: Node3D) -> void:
 	target = follow_target
+	_update_streaming(true)
+
+func set_quality_mode(use_high_quality: bool) -> void:
+	if high_quality == use_high_quality:
+		return
+	high_quality = use_high_quality
+	for key in loaded_chunks.keys():
+		var root: Node3D = loaded_chunks[key]
+		if is_instance_valid(root):
+			root.queue_free()
+	loaded_chunks.clear()
 	_update_streaming(true)
 
 func _process(delta: float) -> void:
@@ -102,11 +114,12 @@ func _load_chunk(key: Vector2i) -> void:
 	root.name = "Chunk_%d_%d" % [key.x, key.y]
 	root.position = Vector3(float(key.x) * chunk_size, float(key.x) * 0.85, sin(float(key.x) * 0.62) * 3.5)
 	add_child(root)
-	_build_platform(root, key)
-	if _is_near_player(key):
-		_build_near_details(root, key)
-	else:
-		_build_far_details(root, key)
+	_build_platform(root, key, not high_quality)
+	if high_quality:
+		if _is_near_player(key):
+			_build_near_details(root, key)
+		else:
+			_build_far_details(root, key)
 	_build_level_sign(root, key)
 	loaded_chunks[key] = root
 
@@ -185,14 +198,14 @@ void fragment() {
 	material.set_shader_parameter("roughness_value", palette[2])
 	return material
 
-func _build_platform(root: Node3D, key: Vector2i) -> void:
+func _build_platform(root: Node3D, key: Vector2i, outline_only: bool = false) -> void:
 	# Each island has its own visual identity: earth, layered rock, timber, and ice.
-	var theme := clampi(key.x, 0, 3)
+	var theme := clampi(int(key.x / 3), 0, 3)
 	var top := MeshInstance3D.new()
 	var top_mesh := BoxMesh.new()
 	top_mesh.size = PLATFORM_SIZE
 	top.mesh = top_mesh
-	top.material_override = _surface_material(theme)
+	top.material_override = _material([Color("#64864b"), Color("#77736b"), Color("#a87345"), Color("#9bdff0")][theme]) if outline_only else _surface_material(theme)
 	root.add_child(top)
 
 	var underside := MeshInstance3D.new()
@@ -200,11 +213,11 @@ func _build_platform(root: Node3D, key: Vector2i) -> void:
 	under_mesh.size = Vector3(PLATFORM_SIZE.x * 0.92, 2.8, PLATFORM_SIZE.z * 0.92)
 	underside.mesh = under_mesh
 	underside.position.y = -2.05
-	underside.material_override = _surface_material(1 if theme == 0 else theme)
+	underside.material_override = _material(Color("#454e4b")) if outline_only else _surface_material(1 if theme == 0 else theme)
 	root.add_child(underside)
 
 	# Small themed accents make the material changes readable from a distance.
-	if theme == 2:
+	if not outline_only and theme == 2:
 		for plank_index in range(7):
 			var seam := MeshInstance3D.new()
 			var seam_mesh := BoxMesh.new()
@@ -213,7 +226,7 @@ func _build_platform(root: Node3D, key: Vector2i) -> void:
 			seam.position = Vector3(-7.5 + float(plank_index) * 2.5, PLATFORM_SIZE.y * 0.5 + 0.012, 0.0)
 			seam.material_override = _material(Color("#503321"))
 			root.add_child(seam)
-	elif theme == 3:
+	elif not outline_only and theme == 3:
 		for crystal_index in range(5):
 			var crystal := MeshInstance3D.new()
 			var crystal_mesh := PrismMesh.new()
