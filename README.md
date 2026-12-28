@@ -1,9 +1,9 @@
 # Skywheel — The Floating Isles
 
-A stylized 3D third-person platforming prototype built with **Godot 4**. This first playable milestone includes a procedural sky environment, floating islands, a scarf-wearing mouse hero, a rolling-wheel visual, mouse-look camera, jumping, sprinting, fall recovery, and an on-screen HUD.
+A stylized 3D third-person platforming prototype built with **Godot 4.3**. The project now uses a camera/player-driven world streaming foundation: nearby floating-island chunks are created at runtime, distant chunks are released, and external scene/texture resources can be requested through Godot's threaded ResourceLoader.
 
 ## Run on Windows
-1. Install **Godot Engine 4.3 or newer** (standard build).
+1. Install **Godot Engine 4.3** (standard build).
 2. Clone or download this repository.
 3. Open the folder containing `project.godot` in Godot Project Manager.
 4. Press **F5** to run the project.
@@ -17,5 +17,18 @@ A stylized 3D third-person platforming prototype built with **Godot 4**. This fi
 - **R** — return to the start
 - **Esc** — release mouse; click to recapture
 
-## Prototype scope
-The current milestone uses procedural meshes and a stylized cinematic fantasy art direction. It is a playable foundation, not a finished AAA production. Custom character models, animations, authored PBR materials, sound, advanced post-processing, and additional levels are planned follow-up work.
+## Runtime streaming architecture
+
+- `scripts/world_streamer.gd` tracks both the player and active camera.
+- World chunks are generated only inside the load radius and removed outside the unload radius.
+- The player chunk is prioritized so the ground under the player remains resident.
+- Nearby chunks receive extra geometry; farther chunks use a cheaper silhouette representation.
+- `request_asset(path)` queues external `res://` or `user://` resources through `ResourceLoader.load_threaded_request()`.
+- Loaded resources are held in a bounded reference cache; `release_asset(path)` drops the streamer's reference.
+- Chunk size, load/unload radii, maximum loaded chunks, update interval, and resource-cache budget are exported settings on the streamer.
+
+## Important scope notes
+
+This is the first implementation milestone of the streaming architecture, not a finished virtualized-geometry renderer. Godot's normal frustum culling and mesh rendering still handle per-frame visibility. The current sample route uses procedural chunk meshes and collision generated at runtime. Texture mip streaming, a disk-backed binary world format, predictive velocity-based prefetch, and a GPU-driven Nanite-style geometry system are not implemented yet. Resource cache byte accounting is an estimate, not a measurement of actual VRAM usage.
+
+For design details and next steps, see [docs/STREAMING_ARCHITECTURE.md](docs/STREAMING_ARCHITECTURE.md).
