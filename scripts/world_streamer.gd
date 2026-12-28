@@ -80,6 +80,13 @@ func _load_chunk(key: Vector2i) -> void:
 		showcase.name = "ReferenceStyleFloatingIsland"
 		showcase.set_script(preload("res://scripts/floating_island_showcase.gd"))
 		root.add_child(showcase)
+	elif key.x >= 1 and key.x <= 3:
+		# Three additional art-directed high-detail biome scenes.
+		var themed_island := Node3D.new()
+		themed_island.name = "HighDetailIsland_%d" % key.x
+		themed_island.set_script(preload("res://scripts/high_detail_route_islands.gd"))
+		themed_island.set("theme", key.x)
+		root.add_child(themed_island)
 	else:
 		_build_platform(root, key)
 		_build_theme_details(root, key.x, key)
