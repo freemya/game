@@ -82,9 +82,9 @@ func _building(pos: Vector3, size: Vector3, wall: Color, roof: Color, tower: boo
 	for side in [-1.0, 1.0]:
 		_box(self, pos + Vector3(side * w * 0.32, h * 0.66, d * 0.515), Vector3(w * 0.13, h * 0.2, 0.055), _mat(Color("#f4d99a"), 0.34))
 	var roof_mat := _mat(roof, 0.72)
-	var roof := PrismMesh.new()
-	roof.size = Vector3(w * 1.28, h * 0.42, d * 1.28)
-	_mesh(self, roof, pos + Vector3(0, h + h * 0.18, 0), roof_mat)
+	var roof_mesh := PrismMesh.new()
+	roof_mesh.size = Vector3(w * 1.28, h * 0.42, d * 1.28)
+	_mesh(self, roof_mesh, pos + Vector3(0, h + h * 0.18, 0), roof_mat)
 	if tower:
 		_cylinder(self, pos + Vector3(0, h + 1.1, 0), w * 0.3, 2.0, _mat(wall), 10)
 		_cone(self, pos + Vector3(0, h + 2.35, 0), 0.9, w * 0.38, roof_mat, 9)
