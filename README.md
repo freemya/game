@@ -29,6 +29,6 @@ A stylized 3D third-person platforming prototype built with **Godot 4.3**. The p
 
 ## Important scope notes
 
-This is the first implementation milestone of the streaming architecture, not a finished virtualized-geometry renderer. Godot's normal frustum culling and mesh rendering still handle per-frame visibility. The current sample route uses procedural chunk meshes and collision generated at runtime. Texture mip streaming, a disk-backed binary world format, predictive velocity-based prefetch, and a GPU-driven Nanite-style geometry system are not implemented yet. Resource cache byte accounting is an estimate, not a measurement of actual VRAM usage.
+This is the first implementation milestone of the streaming architecture, not a finished virtualized-geometry renderer. Godot's normal frustum culling and mesh rendering still handle per-frame visibility. The current sample route uses procedural chunk meshes and collision generated at runtime. Texture mip streaming, a disk-backed binary world format, a disk-backed binary world format and a GPU-driven Nanite-style geometry system are not implemented yet. Velocity-based predictive prefetch is implemented at a basic chunk level. Resource cache byte accounting is an estimate, not a measurement of actual VRAM usage.
 
 For design details and next steps, see [docs/STREAMING_ARCHITECTURE.md](docs/STREAMING_ARCHITECTURE.md).
