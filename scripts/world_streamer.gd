@@ -73,11 +73,6 @@ func _update_streaming(force: bool) -> void:
 		_add_wanted_chunk(wanted, player_chunk)
 		var next_index := mini(player_chunk.x + 1, ROUTE_CHUNK_COUNT - 1)
 		_add_wanted_chunk(wanted, Vector2i(next_index, 0))
-		if target is CharacterBody3D:
-			var body := target as CharacterBody3D
-			var predicted := _world_to_chunk(target.global_position + Vector3(body.velocity.x, 0.0, body.velocity.z) * predictive_prefetch_seconds)
-			if predicted.x > player_chunk.x:
-				_add_wanted_chunk(wanted, predicted)
 
 	# Remove chunks outside the active quality-mode set.
 	for key in loaded_chunks.keys():
