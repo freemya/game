@@ -3,14 +3,14 @@ extends Node3D
 ## World chunks are created only near the player/camera and freed outside the unload radius.
 
 @export var chunk_size := 22.0
-@export_range(1, 5, 1) var load_radius := 2
-@export_range(2, 7, 1) var unload_radius := 3
-@export_range(1, 32, 1) var max_loaded_chunks := 9
+@export_range(1, 5, 1) var load_radius := 1
+@export_range(2, 7, 1) var unload_radius := 2
+@export_range(1, 32, 1) var max_loaded_chunks := 5
 @export var update_interval := 0.25
 @export var predictive_prefetch_seconds := 0.8
 @export var asset_cache_budget_mb := 256.0
 
-const ROUTE_CHUNK_COUNT := 6
+const ROUTE_CHUNK_COUNT := 3
 const PLATFORM_SIZE := Vector3(18.0, 1.5, 16.0)
 
 var target: Node3D
@@ -94,7 +94,7 @@ func _add_wanted_chunk(wanted: Array[Vector2i], key: Vector2i) -> void:
 		wanted.append(key)
 
 func _is_route_chunk(key: Vector2i) -> bool:
-	# First milestone route: six floating-island chunks along the X axis.
+	# Small streaming test map: three connected floating-island chunks.
 	return key.x >= 0 and key.x < ROUTE_CHUNK_COUNT and key.y == 0
 
 func _load_chunk(key: Vector2i) -> void:
