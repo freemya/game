@@ -277,21 +277,21 @@ func _build_rock_island_details(root: Node3D, key: Vector2i) -> void:
 
 func _build_woodland_details(root: Node3D, key: Vector2i) -> void:
 	var plank_materials := [_material(Color("#bd8550")), _material(Color("#d3a16a")), _material(Color("#9d663d"))]
-	for i in range(13):
+	for plank_index in range(13):
 		var plank := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(1.32, 0.075, 15.2)
 		plank.mesh = mesh
-		plank.position = Vector3(-7.8 + float(i) * 1.3, 0.82, 0.0)
-		plank.material_override = plank_materials[i % plank_materials.size()]
+		plank.position = Vector3(-7.8 + float(plank_index) * 1.3, 0.82, 0.0)
+		plank.material_override = plank_materials[plank_index % plank_materials.size()]
 		root.add_child(plank)
 	for side in [-1.0, 1.0]:
-		for i in range(5):
+		for post_index in range(5):
 			var post := MeshInstance3D.new()
 			var post_mesh := BoxMesh.new()
 			post_mesh.size = Vector3(0.24, 1.25, 0.24)
 			post.mesh = post_mesh
-			post.position = Vector3(-7.2 + float(i) * 3.6, 1.35, side * 7.2)
+			post.position = Vector3(-7.2 + float(post_index) * 3.6, 1.35, side * 7.2)
 			post.material_override = _material(Color("#69452f"))
 			root.add_child(post)
 		var rail := MeshInstance3D.new()
@@ -301,28 +301,28 @@ func _build_woodland_details(root: Node3D, key: Vector2i) -> void:
 		rail.position = Vector3(0.0, 1.85, side * 7.2)
 		rail.material_override = _material(Color("#8d5a36"))
 		root.add_child(rail)
-	for x in [-5.5, 5.5]:
-		_detail_cone(root, Vector3(x, 1.8, -5.8), 2.0, 0.09, Color("#59402e"), 8)
-		_detail_sphere(root, Vector3(x, 2.9, -5.8), Vector3(0.42, 0.48, 0.42), Color("#ffd58a"), 0.3)
+	for lantern_x in [-5.5, 5.5]:
+		_detail_cone(root, Vector3(lantern_x, 1.8, -5.8), 2.0, 0.09, Color("#59402e"), 8)
+		_detail_sphere(root, Vector3(lantern_x, 2.9, -5.8), Vector3(0.42, 0.48, 0.42), Color("#ffd58a"), 0.3)
 
 func _build_ice_kingdom_details(root: Node3D, key: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9900 + key.x * 37
-	for i in range(15):
-		var x := rng.randf_range(-7.5, 7.5)
-		var z := rng.randf_range(-6.0, 6.0)
-		var h := rng.randf_range(1.0, 3.2)
-		var crystal := _detail_cone(root, Vector3(x, 0.9 + h * 0.5, z), h, rng.randf_range(0.22, 0.52), Color("#a8e9fa") if i % 2 == 0 else Color("#d8f8ff"), 5)
+	for crystal_index in range(15):
+		var crystal_x := rng.randf_range(-7.5, 7.5)
+		var crystal_z := rng.randf_range(-6.0, 6.0)
+		var crystal_height := rng.randf_range(1.0, 3.2)
+		var crystal := _detail_cone(root, Vector3(crystal_x, 0.9 + crystal_height * 0.5, crystal_z), crystal_height, rng.randf_range(0.22, 0.52), Color("#a8e9fa") if crystal_index % 2 == 0 else Color("#d8f8ff"), 5)
 		crystal.rotation.z = rng.randf_range(-0.18, 0.18)
 		crystal.material_override = _material(Color("#bcefff"), 0.16)
 	for side in [-1.0, 1.0]:
-		for i in range(5):
-			var x := -6.5 + float(i) * 3.25
-			_detail_cone(root, Vector3(x, 1.5, side * 6.5), 1.6, 0.42, Color("#e5faff"), 5)
-	for i in range(6):
-		var x := rng.randf_range(-6.5, 6.5)
-		var z := rng.randf_range(-5.5, 5.5)
-		_detail_sphere(root, Vector3(x, 0.93, z), Vector3(0.7, 0.16, 0.65), Color("#e8fbff"), 0.18)
+		for ice_edge_index in range(5):
+			var edge_x := -6.5 + float(ice_edge_index) * 3.25
+			_detail_cone(root, Vector3(edge_x, 1.5, side * 6.5), 1.6, 0.42, Color("#e5faff"), 5)
+	for snow_patch_index in range(6):
+		var snow_x := rng.randf_range(-6.5, 6.5)
+		var snow_z := rng.randf_range(-5.5, 5.5)
+		_detail_sphere(root, Vector3(snow_x, 0.93, snow_z), Vector3(0.7, 0.16, 0.65), Color("#e8fbff"), 0.18)
 
 
 func _build_direction_arrow(root: Node3D) -> void:
@@ -343,7 +343,7 @@ func _build_direction_arrow(root: Node3D) -> void:
 		var head_mesh := BoxMesh.new()
 		head_mesh.size = Vector3(0.95, 0.055, 0.16)
 		head.mesh = head_mesh
-		head.position = Vector3(2.35, PLATFORM_SIZE.y * 0.5 + 0.045, side * 0.34)
+		head.position = Vector3(2.35, PLATFORM_SIZE.y * 0.5 + 0.18, side * 0.34)
 		head.rotation.y = side * -0.62
 		head.material_override = arrow_material
 		head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
