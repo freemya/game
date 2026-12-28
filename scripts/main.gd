@@ -150,7 +150,7 @@ func _make_underside_mesh(island_id: int) -> ArrayMesh:
 		lower.append(Vector3(cos(a) * 3.7, -1.65 + 0.25 * sin(a * 6.0), sin(a) * 3.7))
 	for i in range(segments):
 		var j := (i + 1) % segments
-		var shade := 0.12 + 0.08 * abs(sin(float(i) * 0.7))
+		var shade: float = 0.12 + 0.08 * abs(sin(float(i) * 0.7))
 		var rock_color := Color(shade * 1.1, shade * 1.12, shade * 1.25)
 		_push_triangle(st, upper[i], lower[i], lower[j], rock_color)
 		_push_triangle(st, upper[i], lower[j], upper[j], rock_color.lightened(0.08))
