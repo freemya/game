@@ -10,7 +10,7 @@ extends Node3D
 @export var predictive_prefetch_seconds := 0.8
 @export var asset_cache_budget_mb := 256.0
 
-const ROUTE_CHUNK_COUNT := 4
+const ROUTE_CHUNK_COUNT := 12
 const PLATFORM_SIZE := Vector3(18.0, 1.5, 16.0)
 
 var target: Node3D
@@ -107,6 +107,7 @@ func _load_chunk(key: Vector2i) -> void:
 		_build_near_details(root, key)
 	else:
 		_build_far_details(root, key)
+	_build_level_sign(root, key)
 	loaded_chunks[key] = root
 
 func _unload_chunk(key: Vector2i) -> void:
@@ -229,6 +230,35 @@ func _build_platform(root: Node3D, key: Vector2i) -> void:
 	shape.size = PLATFORM_SIZE
 	collision.shape = shape
 	body.add_child(collision)
+
+func _build_level_sign(root: Node3D, key: Vector2i) -> void:
+	# Numbered edge sign: the player can identify the island before stepping onto it.
+	var post := MeshInstance3D.new()
+	var post_mesh := BoxMesh.new()
+	post_mesh.size = Vector3(0.16, 2.8, 0.16)
+	post.mesh = post_mesh
+	post.position = Vector3(-7.35, 1.4, 0.0)
+	post.material_override = _material(Color("#51483f"))
+	root.add_child(post)
+
+	var board := MeshInstance3D.new()
+	var board_mesh := BoxMesh.new()
+	board_mesh.size = Vector3(2.6, 1.15, 0.18)
+	board.mesh = board_mesh
+	board.position = Vector3(-7.35, 2.45, 0.0)
+	board.material_override = _material(Color("#49382d"))
+	root.add_child(board)
+
+	var number := Label3D.new()
+	number.text = "%02d / %02d" % [key.x + 1, ROUTE_CHUNK_COUNT]
+	number.font_size = 72
+	number.pixel_size = 0.008
+	number.position = Vector3(-7.35, 2.45, 0.105)
+	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	number.modulate = Color("#fff1c9")
+	number.outline_size = 8
+	number.outline_modulate = Color("#29221d")
+	root.add_child(number)
 
 func _build_near_details(root: Node3D, key: Vector2i) -> void:
 	# Close-range details are deliberately lightweight and grouped per chunk.
